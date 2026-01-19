@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: crawl4ai-postgres
+    environment:
+      POSTGRES_USER: crawl4ai
+      POSTGRES_PASSWORD: crawl4ai_password
+      POSTGRES_DB: crawl4ai_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./crawled_pages.sql:/docker-entrypoint-initdb.d/01_crawled_pages.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crawl4ai -d crawl4ai_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build:
+      context: .
+      args:
+        PORT: 8051
+    container_name: crawl4ai-mcp
+    env_file: .env
+    environment:
+      POSTGRES_HOST: postgres
+    ports:
+      - "8051:8051"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
